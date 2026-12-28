@@ -1,0 +1,145 @@
+#include "LayoutGenerator.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+#include <vector>
+
+namespace gdlayout {
+namespace {
+
+constexpr double kGridSize = 30.0;
+constexpr double kStartX = 15.0;
+constexpr double kGroundY = 15.0;
+constexpr double kUnitsPerSecond = 311.58011;
+
+std::string formatNumber(double value) {
+    if (!std::isfinite(value)) {
+        return "0";
+    }
+    double rounded = std::round(value);
+    if (std::abs(value - rounded) < 0.000001) {
+        return std::to_string(static_cast<long long>(rounded));
+    }
+    std::ostringstream stream;
+    stream << std::fixed << std::setprecision(3) << value;
+    std::string result = stream.str();
+    while (result.size() > 2 && result.back() == '0') {
+        result.pop_back();
+    }
+    if (!result.empty() && result.back() == '.') {
+        result.pop_back();
+    }
+    return result;
+}
+
+struct ObjectRecord {
+    int id;
+    double x;
+    double y;
+};
+
+std::string encodeObject(ObjectRecord const& object) {
+    return "1," + std::to_string(object.id) +
+        ",2," + formatNumber(object.x) +
+        ",3," + formatNumber(object.y);
+}
+
+std::string makeHeader(float songOffset) {
+    const char* colors[] = {
+        "1_40_2_125_3_255_11_255_12_255_13_255_4_-1_6_1000_7_1_15_1_18_0_8_1",
+        "1_0_2_102_3_255_11_255_12_255_13_255_4_-1_6_1001_7_1_15_1_18_0_8_1",
+        "1_255_2_255_3_255_11_255_12_255_13_255_4_-1_6_1002_7_1_15_1_18_0_8_1",
+        "1_255_2_255_3_255_11_255_12_255_13_255_4_-1_6_1003_7_1_15_1_18_0_8_1",
+        "1_255_2_255_3_255_11_255_12_255_13_255_4_-1_6_1004_7_1_15_1_18_0_8_1",
+    };
+    std::string out = "kS38,";
+    for (size_t i = 0; i < 5; ++i) {
+        if (i != 0) {
+            out += '|';
+        }
+        out += colors[i];
+    }
+    out += ",kA13," + formatNumber(songOffset);
+    out += ",kA15,0,kA16,0,kA14,,kA6,0,kA7,0,kA25,0,kA17,0,kA18,0,kS39,0";
+    out += ",kA2,0,kA3,0,kA8,0,kA4,0,kA9,0,kA10,0,kA22,0";
+    out += ",kA27,1,kA40,1,kA41,1,kA42,1,kA43,0,kA28,0,kA29,0,kA31,1";
+    out += ",kA32,1,kA36,0,kA37,1,kA38,1,kA39,1,kA45,1,kA33,1,kA34,1,kA35,0,kA11,0;";
+    return out;
+}
+
+}
+
+GeneratedLayout generateLayout(LayoutSettings const& settings) {
+    GeneratedLayout result;
+    int bpm = settings.bpm > 0 ? settings.bpm : 120;
+    double beatDuration = 60.0 / bpm;
+    int maxBeats = std::max(1, settings.maxBeats);
+    double maxDuration = settings.maxDurationSeconds > 0.f ? settings.maxDurationSeconds : 60.0;
+    int durationBeats = std::max(1, static_cast<int>(maxDuration / beatDuration));
+    int totalBeats = std::min(maxBeats, durationBeats);
+    double unitsPerBeat = kUnitsPerSecond * beatDuration;
+    double endX = kStartX + totalBeats * unitsPerBeat;
+
+    result.bpm = bpm;
+    result.totalBeats = totalBeats;
+    result.durationSeconds = static_cast<float>(totalBeats * beatDuration);
+
+    std::vector<ObjectRecord> spikes;
+    for (int beat = 1; beat < totalBeats; ++beat) {
+        double x = kStartX + beat * unitsPerBeat;
+        if (beat % 4 == 2) {
+            spikes.push_back({8, x, kGroundY});
+        } else if (beat % 4 == 0) {
+            spikes.push_back({39, x, 6.0});
+        }
+    }
+
+    std::string objects;
+    auto addObject = [&](ObjectRecord const& object) {
+        objects += encodeObject(object);
+        objects += ';';
+        ++result.objectCount;
+    };
+
+    addObject({31, kStartX, kGroundY});
+
+    int cellCount = static_cast<int>(std::ceil((endX - kStartX) / kGridSize));
+    size_t spikeIndex = 0;
+    for (int i = 1; i <= cellCount; ++i) {
+        double x = kStartX + i * kGridSize;
+        while (spikeIndex < spikes.size() && spikes[spikeIndex].x < x - kGridSize / 2.0) {
+            ++spikeIndex;
+        }
+        bool nearSpike = spikeIndex < spikes.size() &&
+            std::abs(spikes[spikeIndex].x - x) < kGridSize / 2.0;
+        if (!nearSpike) {
+            addObject({1, x, kGroundY});
+        }
+    }
+
+    for (auto const& spike : spikes) {
+        addObject(spike);
+    }
+
+    const int portals[] = {12, 13, 47, 111, 660, 745, 1331, 1933};
+    for (int beat = 16; beat < totalBeats; beat += 16) {
+        int portal = portals[((beat / 16) - 1) % 8];
+        addObject({portal, kStartX + beat * unitsPerBeat, 150.0});
+    }
+
+    for (int beat = 4; beat < totalBeats; beat += 8) {
+        double x = kStartX + beat * unitsPerBeat;
+        addObject({1, x, 75.0});
+        addObject({1, x + kGridSize, 75.0});
+    }
+
+    double finalX = kStartX + cellCount * kGridSize;
+    addObject({3600, finalX + kGridSize, kGroundY});
+
+    result.rawLevelString = makeHeader(settings.songOffset) + objects;
+    return result;
+}
+
+}
