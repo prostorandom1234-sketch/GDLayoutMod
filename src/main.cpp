@@ -110,12 +110,12 @@ class $modify(GDLayoutEditorUI, EditorUI) {
         settings.songOffset = songOffset;
         auto generated = gdlayout::generateLayout(settings);
 
-        auto compressed = cocos2d::ZipUtils::compressString(generated.rawLevelString, false, -1, 11);
-        if (compressed.empty()) {
+        auto compressed = cocos2d::ZipUtils::compressString(generated.rawLevelString, false, 9, 9);
+        if (compressed.empty() || compressed.rfind("H4sI", 0) != 0) {
             showError("Could not compress the generated level.");
             return;
         }
-        auto roundTrip = cocos2d::ZipUtils::decompressString(compressed, false, 11);
+        auto roundTrip = cocos2d::ZipUtils::decompressString(compressed, false, 0);
         if (roundTrip != generated.rawLevelString) {
             showError("Generated level failed its integrity check.");
             return;
