@@ -132,6 +132,28 @@ void testDurationCapAndObjectAllowlist() {
     }
 }
 
+void testHeaderContainsRequiredSettings() {
+    gdlayout::LayoutSettings settings;
+    settings.bpm = 120;
+    settings.maxBeats = 8;
+    auto result = gdlayout::generateLayout(settings);
+    auto header = records(result.rawLevelString).front();
+    auto values = properties(header);
+    const std::vector<std::string> required = {
+        "kA13", "kA14", "kA15", "kA16", "kA2", "kA3", "kA8", "kA10", "kA22", "kA11",
+        "kA23", "kA24", "kA4", "kA6", "kA25", "kA7", "kA17", "kA18", "kA9", "kS39",
+        "kA19", "kA26", "kA20", "kA21", "kA27", "kA40", "kA48", "kA41", "kA42", "kA28",
+        "kA29", "kA31", "kA32", "kA33", "kA34", "kA37", "kA38", "kA39", "kA35", "kA36",
+        "kA43", "kA44", "kA45", "kA46", "kA47", "kA57", "kA58", "kA63",
+        "kA49", "kA50", "kA51", "kA52", "kA53", "kA54", "kA55", "kA56",
+        "kA59", "kA60", "kA61", "kA62",
+    };
+    for (auto const& key : required) {
+        expect(values.find(key) != values.end(), "required header setting");
+    }
+    expect(header.find("|,kA13,") != std::string::npos, "color header terminator");
+}
+
 void testInvalidBpmFallback() {
     gdlayout::LayoutSettings settings;
     settings.bpm = 0;
@@ -144,6 +166,7 @@ void testInvalidBpmFallback() {
 
 int main() {
     testHeaderStartAndEnd();
+    testHeaderContainsRequiredSettings();
     testBeatSynchronization();
     testDurationCapAndObjectAllowlist();
     testInvalidBpmFallback();

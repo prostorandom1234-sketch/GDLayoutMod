@@ -85,7 +85,7 @@ class $modify(GDLayoutEditorUI, EditorUI) {
         );
         button->setID("gdlayout-generate-button"_spr);
         auto position = anchor->getPosition();
-        position.x -= 55.f;
+        position.x += 55.f;
         button->setPosition(position);
         anchor->getParent()->addChild(button);
         return true;
@@ -110,12 +110,12 @@ class $modify(GDLayoutEditorUI, EditorUI) {
         settings.songOffset = songOffset;
         auto generated = gdlayout::generateLayout(settings);
 
-        auto compressed = cocos2d::ZipUtils::compressString(generated.rawLevelString, false, 0, 0);
+        auto compressed = cocos2d::ZipUtils::compressString(generated.rawLevelString, false, -1, 11);
         if (compressed.empty()) {
             showError("Could not compress the generated level.");
             return;
         }
-        auto roundTrip = cocos2d::ZipUtils::decompressString(compressed, false, 0);
+        auto roundTrip = cocos2d::ZipUtils::decompressString(compressed, false, 11);
         if (roundTrip != generated.rawLevelString) {
             showError("Generated level failed its integrity check.");
             return;
