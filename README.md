@@ -29,6 +29,10 @@ cmake -S . -B build
 cmake --build build
 ```
 
+## Готовый файл
+
+GitHub Actions собирает мод для всех поддерживаемых платформ, объединяет результат в `.geode` и загружает его в артефакт `Build Output`. Также обновляется prerelease [`GDLayoutMod CI`](https://github.com/prostorandom1234-sketch/GDLayoutMod/releases/tag/ci).
+
 ## Тесты генератора
 
 ```bash
