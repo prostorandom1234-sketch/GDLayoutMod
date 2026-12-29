@@ -10,8 +10,8 @@
 #include <Geode/binding/SongInfoObject.hpp>
 #include <Geode/cocos/support/zip_support/ZipUtils.h>
 
+#include <cstdlib>
 #include <ctime>
-#include <vector>
 
 #include "LayoutGenerator.hpp"
 
@@ -24,11 +24,7 @@ int customSongID(GJGameLevel* level) {
         return level->m_songID;
     }
     if (!level->m_songIDs.empty()) {
-        std::vector<int> ids;
-        MusicDownloadManager::splitIDString(level->m_songIDs, ids);
-        if (!ids.empty()) {
-            return ids.front();
-        }
+        return std::atoi(level->m_songIDs.c_str());
     }
     return 0;
 }
