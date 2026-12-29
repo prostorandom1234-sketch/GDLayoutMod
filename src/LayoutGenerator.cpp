@@ -12,6 +12,10 @@ namespace {
 constexpr double kGridSize = 30.0;
 constexpr double kStartX = 15.0;
 constexpr double kGroundY = 15.0;
+constexpr double kAirY = 75.0;
+constexpr double kHighAirY = 210.0;
+constexpr double kFullSpikeOffset = 30.0;
+constexpr double kHalfSpikeOffset = 22.5;
 constexpr double kUnitsPerSecond = 311.58011;
 
 std::string formatNumber(double value) {
@@ -59,6 +63,8 @@ std::string makeSettings(bool startPosition) {
 
 bool isPortal(int id) {
     switch (id) {
+        case 10:
+        case 11:
         case 12:
         case 13:
         case 47:
@@ -116,9 +122,9 @@ GeneratedLayout generateLayout(LayoutSettings const& settings) {
     for (int beat = 1; beat < totalBeats; ++beat) {
         double x = kStartX + beat * unitsPerBeat;
         if (beat % 4 == 2) {
-            spikes.push_back({8, x, kGroundY});
+            spikes.push_back({8, x, kGroundY + kFullSpikeOffset});
         } else if (beat % 4 == 0) {
-            spikes.push_back({39, x, 6.0});
+            spikes.push_back({39, x, kGroundY + kHalfSpikeOffset});
         }
     }
 
@@ -138,21 +144,17 @@ GeneratedLayout generateLayout(LayoutSettings const& settings) {
     addObject({31, kStartX, kGroundY});
 
     int cellCount = static_cast<int>(std::ceil((endX - kStartX) / kGridSize));
-    size_t spikeIndex = 0;
     for (int i = 1; i <= cellCount; ++i) {
-        double x = kStartX + i * kGridSize;
-        while (spikeIndex < spikes.size() && spikes[spikeIndex].x < x - kGridSize / 2.0) {
-            ++spikeIndex;
-        }
-        bool nearSpike = spikeIndex < spikes.size() &&
-            std::abs(spikes[spikeIndex].x - x) < kGridSize / 2.0;
-        if (!nearSpike) {
-            addObject({1, x, kGroundY});
-        }
+        addObject({1, kStartX + i * kGridSize, kGroundY});
     }
 
     for (auto const& spike : spikes) {
         addObject(spike);
+    }
+
+    if (totalBeats > 9) {
+        addObject({11, kStartX + 5 * unitsPerBeat, kAirY});
+        addObject({10, kStartX + 9 * unitsPerBeat, kAirY});
     }
 
     const int portals[] = {12, 13, 47, 111, 660, 745, 1331, 1933};
@@ -163,8 +165,18 @@ GeneratedLayout generateLayout(LayoutSettings const& settings) {
 
     for (int beat = 4; beat < totalBeats; beat += 8) {
         double x = kStartX + beat * unitsPerBeat;
-        addObject({1, x, 75.0});
-        addObject({1, x + kGridSize, 75.0});
+        addObject({1, x, kAirY});
+        addObject({1, x + kGridSize, kAirY});
+        addObject({8, x, kAirY + kFullSpikeOffset});
+        addObject({39, x + kGridSize, kAirY + kHalfSpikeOffset});
+    }
+
+    for (int beat = 8; beat < totalBeats; beat += 16) {
+        double x = kStartX + beat * unitsPerBeat + 2 * kGridSize;
+        addObject({1, x, kHighAirY});
+        addObject({1, x + kGridSize, kHighAirY});
+        addObject({8, x, kHighAirY + kFullSpikeOffset});
+        addObject({39, x + kGridSize, kHighAirY + kHalfSpikeOffset});
     }
 
     double finalX = kStartX + cellCount * kGridSize;
