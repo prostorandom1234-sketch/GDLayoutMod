@@ -129,7 +129,7 @@ class $modify(GDLayoutEditorUI, EditorUI) {
         level->copyLevelInfo(source);
         level->m_levelName = fmt::format("GD Layout {}", std::time(nullptr));
         level->m_levelDesc = "";
-        level->setLevelString(compressed);
+        level->m_levelString = compressed;
         level->m_levelType = GJLevelType::Editor;
         level->m_isEditable = true;
         level->m_audioTrack = source->m_audioTrack;
