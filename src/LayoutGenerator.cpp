@@ -46,6 +46,33 @@ std::string encodeObject(ObjectRecord const& object) {
         ",3," + formatNumber(object.y);
 }
 
+std::string makeSettings(bool startPosition) {
+    std::string out = "kA2,0,kA3,0,kA8,0,kA4,0,kA9,";
+    out += (startPosition ? "1" : "0");
+    out += ",kA10,0,kA22,0,kA23,0,kA24,0";
+    out += ",kA27,1,kA40,1,kA57,1,kA58,1,kA41,1,kA42,1,kA48,1,kA43,0,kA44,0,kA28,0,kA63,0,kA29,0,kA31,1";
+    out += ",kA32,1,kA36,0,kA37,1,kA38,1,kA39,1,kA45,1,kA46,0,kA47,0,kA33,1,kA34,1,kA35,0";
+    out += ",kA19,0,kA26,0,kA20,0,kA21,0,kA49,0,kA50,0,kA51,0,kA52,0";
+    out += ",kA53,,kA54,0,kA55,,kA56,,kA59,,kA60,,kA61,0,kA62,,kA11,0";
+    return out;
+}
+
+bool isPortal(int id) {
+    switch (id) {
+        case 12:
+        case 13:
+        case 47:
+        case 111:
+        case 660:
+        case 745:
+        case 1331:
+        case 1933:
+            return true;
+        default:
+            return false;
+    }
+}
+
 std::string makeHeader(float songOffset) {
     const char* colors[] = {
         "1_40_2_125_3_255_11_255_12_255_13_255_4_-1_6_1000_7_1_15_1_18_0_8_1",
@@ -63,12 +90,8 @@ std::string makeHeader(float songOffset) {
     }
     out += '|';
     out += ",kA13," + formatNumber(songOffset);
-    out += ",kA15,0,kA16,0,kA14,,kA6,0,kA7,0,kA25,0,kA17,0,kA18,0,kS39,0";
-    out += ",kA2,0,kA3,0,kA8,0,kA4,0,kA9,0,kA10,0,kA22,0,kA23,0,kA24,0";
-    out += ",kA27,1,kA40,1,kA57,1,kA58,1,kA41,1,kA42,1,kA48,1,kA43,0,kA44,0,kA28,0,kA63,0,kA29,0,kA31,1";
-    out += ",kA32,1,kA36,0,kA37,1,kA38,1,kA39,1,kA45,1,kA46,0,kA47,0,kA33,1,kA34,1,kA35,0";
-    out += ",kA19,0,kA26,0,kA20,0,kA21,0,kA49,0,kA50,0,kA51,0,kA52,0";
-    out += ",kA53,,kA54,0,kA55,,kA56,,kA59,,kA60,,kA61,0,kA62,,kA11,0;";
+    out += ",kA15,0,kA16,0,kA14,,kA6,0,kA7,0,kA25,0,kA17,0,kA18,0,kS39,0,";
+    out += makeSettings(false) + ";";
     return out;
 }
 
@@ -102,6 +125,12 @@ GeneratedLayout generateLayout(LayoutSettings const& settings) {
     std::string objects;
     auto addObject = [&](ObjectRecord const& object) {
         objects += encodeObject(object);
+        if (object.id == 31 || object.id == 3600 || isPortal(object.id)) {
+            objects += ",155,2,36,1";
+        }
+        if (object.id == 31) {
+            objects += "," + makeSettings(true);
+        }
         objects += ';';
         ++result.objectCount;
     };

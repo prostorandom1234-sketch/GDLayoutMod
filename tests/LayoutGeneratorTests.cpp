@@ -68,7 +68,8 @@ void testHeaderStartAndEnd() {
     expect(result.totalBeats == 8, "requested beat count");
     expectNear(result.durationSeconds, 4.0, 0.0001, "duration at 120 BPM");
     expect(result.rawLevelString.rfind("kS38,", 0) == 0, "level header");
-    expect(result.rawLevelString.find("1,31,2,15,3,15;") != std::string::npos, "start position");
+    expect(result.rawLevelString.find("1,31,2,15,3,15,155,2,36,1,kA2,0") != std::string::npos, "start position");
+    expect(result.rawLevelString.find("kA9,1") != std::string::npos, "start position settings");
     expect(result.rawLevelString.find("1,3600,") != std::string::npos, "end trigger");
     expect(result.objectCount == static_cast<int>(records(result.rawLevelString).size()) - 1, "object count");
 }
@@ -154,6 +155,35 @@ void testHeaderContainsRequiredSettings() {
     expect(header.find("|,kA13,") != std::string::npos, "color header terminator");
 }
 
+void testStartPositionSettings() {
+    gdlayout::LayoutSettings settings;
+    settings.bpm = 120;
+    settings.maxBeats = 32;
+    auto result = gdlayout::generateLayout(settings);
+    bool foundStart = false;
+    bool foundEnd = false;
+    for (auto const& record : records(result.rawLevelString)) {
+        auto values = properties(record);
+        if (values["1"] == "31") {
+            foundStart = true;
+            expect(values["36"] == "1", "start position effect suffix");
+            expect(values["kA9"] == "1", "start position marker");
+            const std::vector<std::string> required = {
+                "kA2", "kA47", "kA57", "kA63", "kA49", "kA53", "kA62", "kA11",
+            };
+            for (auto const& key : required) {
+                expect(values.find(key) != values.end(), "start position setting");
+            }
+        }
+        if (values["1"] == "3600") {
+            foundEnd = true;
+            expect(values["36"] == "1", "end trigger effect suffix");
+        }
+    }
+    expect(foundStart, "start position generated");
+    expect(foundEnd, "end trigger generated");
+}
+
 void testInvalidBpmFallback() {
     gdlayout::LayoutSettings settings;
     settings.bpm = 0;
@@ -167,6 +197,7 @@ void testInvalidBpmFallback() {
 int main() {
     testHeaderStartAndEnd();
     testHeaderContainsRequiredSettings();
+    testStartPositionSettings();
     testBeatSynchronization();
     testDurationCapAndObjectAllowlist();
     testInvalidBpmFallback();
